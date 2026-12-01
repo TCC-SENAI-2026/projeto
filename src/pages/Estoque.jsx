@@ -72,10 +72,10 @@ function Estoque() {
             <Sidebar />
             {exclusao && <SolicitarInativacao alvo="estoque" id={exclusao.id} nome={exclusao.nome_item} reativar={!exclusao.ativo} onConcluido={() => carregarEstoque()} onClose={() => setExclusao(null)} />}
 
-            <div className="container estoque-pagina">
+            <main className="container estoque-pagina">
 
                 {/* CABEÇALHO */}
-                <div className="top top-compact">
+                <header className="top top-compact">
                     <div className="page-header">
                         <div className="page-title-row">
                             <h1 className="page-title">
@@ -120,7 +120,7 @@ function Estoque() {
                             + Item
                         </button>
                     </div>
-                </div>
+                </header>
 
                 {erroApi && (
                     <div className="aviso-erro" role="alert" style={{
@@ -264,7 +264,7 @@ function Estoque() {
                         )}
                     </div>
                 </div>
-            </div>
+            </main>
             <Modal
                 aberto={Boolean(itemSelecionado)}
                 onClose={() => setItemSelecionado(null)}

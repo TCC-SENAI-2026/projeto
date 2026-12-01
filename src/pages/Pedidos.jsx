@@ -135,7 +135,7 @@ function Pedidos() {
         <>
             <Sidebar />
 
-            <div className="container">
+            <main className="container">
 
                 {/* AVISOS NO TOPO DA SEÇÃO */}
 
@@ -144,7 +144,7 @@ function Pedidos() {
                     resultados={resultados}
                     onFecharResultado={fecharResultado}
                 />
-                <div className="top top-compact">
+                <header className="top top-compact">
                     <div className="page-header">
                         <h1 className="page-title">
                             {emHistorico ? "Histórico de Pedidos" : "Pedidos"}{" "}
@@ -211,7 +211,7 @@ function Pedidos() {
                             + Pedido
                         </button>
                     </div>
-                </div>
+                </header>
 
                 <div className="list">
 
@@ -349,7 +349,7 @@ function Pedidos() {
                         })}
                     </div>
                 </div>
-            </div>
+            </main>
 
             {fichaAberta && (
                 <FichaModal

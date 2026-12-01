@@ -126,9 +126,9 @@ function Relatorio() {
         <>
             <Sidebar />
 
-            <div className="container">
+            <main className="container">
 
-                <div className="top">
+                <header className="top">
                     <div className="page-header">
                         <div className="page-title-row">
                             <h1 className="page-title">Relatórios</h1>
@@ -139,7 +139,7 @@ function Relatorio() {
                     <button className="btn btn-add" onClick={downloadPDF} disabled={!relatorio || gerandoPDF}>
                         {gerandoPDF ? "Gerando PDF..." : "Baixar PDF"}
                     </button>
-                </div>
+                </header>
 
                 {erro && <p role="alert">Não foi possível carregar os relatórios: {erro}</p>}
 
@@ -211,7 +211,7 @@ function Relatorio() {
 
                 </div>
 
-            </div>
+            </main>
         </>
     );
 }

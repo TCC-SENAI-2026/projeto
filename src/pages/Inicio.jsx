@@ -83,11 +83,11 @@ function Inicio() {
       {/* SIDEBAR */}
       <Sidebar />
 
-      <div className="container">
+      <main className="container">
 
         <AvisoTopo resultados={resultados} onFecharResultado={fecharResultado} />
 
-        <div className="top">
+        <header className="top">
           <div className="page-header">
             <div className="page-title-row">
               <h1 className="page-title">Dashboard</h1>
@@ -104,7 +104,7 @@ function Inicio() {
               + Pedido
             </button>
           </div>
-        </div>
+        </header>
 
         <div className="dashboard">
 
@@ -242,7 +242,7 @@ function Inicio() {
           </div>
 
         </div>
-      </div>
+      </main>
       {fichaAberta && (
         <FichaModal
           ficha={fichaAberta}

@@ -45,10 +45,10 @@ function Clientes() {
             <Sidebar />
             {inativacao && <SolicitarInativacao alvo="cliente" id={inativacao[13]} nome={inativacao[0]} reativar={!inativacao[12]} onConcluido={async () => { setClientes(await api.get('/listar-clientes', { lista: true })); setModalAberto(false); }} onClose={() => setInativacao(null)} />}
 
-            <div className="container">
+            <main className="container">
 
                 {/* TOPO */}
-                <div className="top">
+                <header className="top">
                     <div className="page-header">
                         <div className="page-title-row">
                             <h1 className="page-title">Clientes Cadastrados</h1>
@@ -84,7 +84,7 @@ function Clientes() {
                             + Cliente
                         </button>
                     </div>
-                </div>
+                </header>
 
                 <div className="list">
                     <div className="clients-grid">
@@ -334,7 +334,7 @@ function Clientes() {
                         </>
                     )}
                 </Modal>
-            </div>
+            </main>
         </>
     );
 }
