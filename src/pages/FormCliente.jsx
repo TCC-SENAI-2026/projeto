@@ -1,5 +1,6 @@
 import { useAvisos } from '../hooks/useAvisos';
 import { mascaraTelefone, mascaraCpfCnpj, mascaraCep } from '../utils/formatacao';
+import { validarCpfCnpj, validarEmail } from '../utils/validacoes';
 import Sidebar from "../components/Sidebar"
 import { useNavigate, useLocation } from "react-router-dom"
 import { useEffect, useState } from "react"
@@ -22,6 +23,19 @@ function FormCliente() {
 
     async function handleSubmit(e) {
         e.preventDefault()
+
+        // CPF/CNPJ e e-mail são opcionais, mas, se preenchidos, precisam ser válidos.
+        // O backend confere de novo (backend/resources/validacoes.py).
+        const cpfCnpj = document.getElementById('cpf_cnpj').value.trim()
+        const email = document.getElementById('email').value.trim()
+        if (cpfCnpj && !validarCpfCnpj(cpfCnpj)) {
+            await avisar('CPF/CNPJ inválido. Confira os números digitados.')
+            return
+        }
+        if (email && !validarEmail(email)) {
+            await avisar('E-mail inválido. Use o formato nome@empresa.com.')
+            return
+        }
 
         const formData = new FormData()
         formData.append('nome_empresa', document.getElementById('nome_empresa').value)
@@ -178,7 +192,7 @@ function FormCliente() {
 
                                 <div className="form-field full">
                                     <label htmlFor="email">E-mail</label>
-                                    <input id="email" placeholder="contato@empresa.com" />
+                                    <input id="email" type="email" placeholder="contato@empresa.com" />
                                 </div>
 
                             </div>

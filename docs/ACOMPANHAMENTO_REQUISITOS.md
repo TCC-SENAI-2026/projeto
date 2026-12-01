@@ -412,3 +412,13 @@ Nenhuma dessas pendências é bloqueador do login da Fase 03. Elas estão listad
 ### Ajuste aprovado da T05 — 14/11/2026
 
 Solicitação apenas por RE, sem aprovação administrativa. Envio ao e-mail cadastrado pelo SMTP existente (Mailtrap no desenvolvimento). Link de uso único válido por 24 horas, com hash no banco. Novo envio invalida links anteriores; conclusão invalida todos os links de redefinição da conta. Apenas contas ativas e já ativadas podem redefinir a senha. Resposta pública genérica. Implementação em `backend/senha.py` e rota pública `/redefinir-senha`, reutilizando `DefinirSenha.jsx`. Nenhum requisito marcado como concluído; validação real de MySQL/Mailtrap deve ser separada dos testes isolados.
+
+### Validações de formato — 01/12/2026
+
+CPF/CNPJ (dígitos verificadores), e-mail e datas (`AAAA-MM-DD`, prazo não anterior ao pedido) passam a ser validados no backend (`backend/resources/validacoes.py`) e nos formulários (`src/utils/validacoes.js`), sem API externa. Aplicado em clientes, colaboradores e pedidos (criação e edição). Detalhes e verificação em `docs/EVIDENCIAS_VALIDACOES_FORMATO.md`.
+
+### Teste end-to-end com Selenium — 01/12/2026
+
+Criado `e2e/test_fluxo_pedido.py` (Selenium + Chrome): login, criar pedido com quantidades, finalizar, mudar status para "Em produção" na lista e logout. Dados de teste por `backend/scripts/criar_usuarios_teste.py --e2e`; execução por `e2e/rodar_e2e.py` (ver `e2e/README.md`). Executado com sucesso contra o MySQL local. Para isso, foram aplicadas no banco local as migrações já existentes `migracao_responsavel_documento_clientes.sql`, `migracao_cadastro_manual_clientes.sql` e `migracao_solicitacoes_clientes.sql`, que ainda não estavam aplicadas e impediam criar pedidos.
+
+**Atualização do banco da equipe:** `backend/database/schema.sql` passou a servir também para bancos já existentes (`CREATE TABLE IF NOT EXISTS` + bloco final que acrescenta somente as colunas das migrações de novembro/2026 que estiverem faltando). Quem criou o banco antes dessas migrações deve rodar o `schema.sql` inteiro no MySQL Workbench e conferir que a tabela final mostra OK em todas as linhas. Nenhum dado é apagado.

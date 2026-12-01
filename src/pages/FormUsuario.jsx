@@ -1,5 +1,6 @@
 import { useAvisos } from '../hooks/useAvisos';
 import { mascaraTelefone, mascaraCpf, mascaraSalario } from '../utils/formatacao';
+import { validarCpf, validarData, validarEmail } from '../utils/validacoes';
 import FotoCaptura from "../components/FotoCaptura";
 import Sidebar from "../components/Sidebar";
 import { useNavigate, useParams } from "react-router-dom";
@@ -75,6 +76,25 @@ function FormUsuario() {
     async function handleSubmit(e) {
         e.preventDefault();
         if (fotoOcupada || enviando) return;
+
+        // Mesmas regras do backend (backend/resources/validacoes.py), para avisar antes de enviar.
+        if (!form.nome.trim()) {
+            await avisar("Informe o nome do colaborador.");
+            return;
+        }
+        if (!validarEmail(form.email)) {
+            await avisar("E-mail inválido. Use o formato nome@empresa.com.");
+            return;
+        }
+        if (form.cpf && !validarCpf(form.cpf)) {
+            await avisar("CPF inválido. Confira os números digitados.");
+            return;
+        }
+        if (form.dataContrato && !validarData(form.dataContrato)) {
+            await avisar("Data de contratação inválida.");
+            return;
+        }
+
         setEnviando(true);
 
         const dados = new FormData();

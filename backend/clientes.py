@@ -7,6 +7,7 @@ from werkzeug.utils import secure_filename
 
 from auth.decorators import login_required
 from database.connection import db_cursor
+from resources.validacoes import validar_cpf_cnpj, validar_email
 
 # Segurança (mesmo padrão do login.py):
 #  - @login_required em cada rota: exige sessão válida, conta ativa e perfil conhecido,
@@ -91,6 +92,12 @@ def validar_dados(dados):
     for campo, maximo, rotulo in limites:
         if dados[campo] and len(dados[campo]) > maximo:
             return f'{rotulo} pode ter no máximo {maximo} caracteres.'
+    # CPF/CNPJ e e-mail são opcionais no cliente, mas, se preenchidos,
+    # precisam ser válidos (regras em resources/validacoes.py).
+    if dados['cpf_cnpj'] and not validar_cpf_cnpj(dados['cpf_cnpj']):
+        return 'CPF/CNPJ inválido. Confira os números digitados.'
+    if dados['email'] and not validar_email(dados['email']):
+        return 'E-mail inválido. Use o formato nome@empresa.com.'
     return None
 
 

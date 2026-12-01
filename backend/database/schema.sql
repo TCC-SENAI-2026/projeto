@@ -1,7 +1,9 @@
 -- E-Threads | Modelo consolidado atual: 11 tabelas.
--- Instalacao em banco vazio; nao e uma migracao de banco existente.
--- Preserva bancos existentes: nao executa DROP DATABASE nem DROP TABLE.
--- Se ja houver tabelas, nao executar este arquivo sobre elas.
+-- Serve para os dois casos: cria o banco do zero OU atualiza um banco existente.
+-- Em banco existente, tabelas ja criadas sao puladas (CREATE TABLE IF NOT EXISTS)
+-- e o bloco de atualizacao no final acrescenta apenas as colunas que faltam.
+-- Preserva bancos existentes: nao executa DROP DATABASE, DROP TABLE nem apaga dados.
+-- Execute o arquivo inteiro no MySQL Workbench (raio, sem selecionar trecho).
 -- Requer MySQL Server >= 8.0.16 (CHECKs).
 -- Inclui variacoes de tecidos, imagens, perfil e solicitacoes de clientes.
 -- Inclui clientes.cadastro_manual para separar cadastro manual e cliente de pedido.
@@ -10,7 +12,7 @@
 -- Ativacao/redefinicao de senha reutilizam tokens.
 -- Avisos vistos e seus prazos ficam no navegador, separados por usuario;
 -- sair da sessao preserva esse historico. PDF consulta dados existentes.
--- Em banco criado por este arquivo, nao reaplicar as migracoes separadas.
+-- As migracoes separadas (migracao_*.sql) ja estao incluidas aqui; nao e preciso roda-las.
 -- Nao cria usuarios/senhas nem produtos de exemplo.
 -- Tecido/cor novos usam material_id e material_cor_id; catalogo fica opcional.
 -- Se DB_NAME no backend for diferente, ajustar o nome nas duas linhas abaixo.
@@ -20,7 +22,7 @@ CREATE DATABASE IF NOT EXISTS ethreads_db
 USE ethreads_db;
 SET NAMES utf8mb4;
 
-CREATE TABLE colaboradores (
+CREATE TABLE IF NOT EXISTS colaboradores (
     id                       INT UNSIGNED NOT NULL AUTO_INCREMENT,
     re                       VARCHAR(20) COLLATE utf8mb4_bin NOT NULL,
     nome                     VARCHAR(150) NOT NULL,
@@ -49,7 +51,7 @@ CREATE TABLE colaboradores (
 -- RE e textual e preserva zeros iniciais. Os scripts usam os 4 digitos
 -- aprovados; VARCHAR(20) permanece conforme a modelagem de referencia.
 -- conta_ativada (ativacao concluida) e independente de ativo (acesso permitido).
-CREATE TABLE tokens (
+CREATE TABLE IF NOT EXISTS tokens (
     id             INT UNSIGNED NOT NULL AUTO_INCREMENT,
     colaborador_id INT UNSIGNED NOT NULL,
     tipo           ENUM('ativacao', 'redefinicao') NOT NULL,
@@ -72,7 +74,7 @@ CREATE TABLE tokens (
 -- pelo mesmo email (ignorando caixa e espacos nas pontas).
 -- Esta regra e aplicada na consulta do backend, sem trigger ou contador no banco.
 -- ativo controla inativacao e reativacao, independentemente da origem do cadastro.
-CREATE TABLE clientes (
+CREATE TABLE IF NOT EXISTS clientes (
     id         INT UNSIGNED NOT NULL AUTO_INCREMENT,
     nome       VARCHAR(150) NOT NULL,
     responsavel VARCHAR(150) NULL,
@@ -89,7 +91,7 @@ CREATE TABLE clientes (
     KEY idx_clientes_ativo (ativo)
 ) ENGINE=InnoDB DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
-CREATE TABLE catalogo_itens (
+CREATE TABLE IF NOT EXISTS catalogo_itens (
     id         INT UNSIGNED NOT NULL AUTO_INCREMENT,
     tipo       ENUM('produto', 'personalizacao', 'tecido', 'cor', 'local') NOT NULL,
     nome       VARCHAR(150) NOT NULL,
@@ -101,7 +103,7 @@ CREATE TABLE catalogo_itens (
     KEY idx_catalogo_itens_tipo_ativo (tipo, ativo)
 ) ENGINE=InnoDB DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
-CREATE TABLE pedidos (
+CREATE TABLE IF NOT EXISTS pedidos (
     id             INT UNSIGNED NOT NULL AUTO_INCREMENT,
     numero_pedido  INT NULL,
     cliente_id     INT UNSIGNED NOT NULL,
@@ -131,7 +133,7 @@ CREATE TABLE pedidos (
 
 -- A aplicacao preenche data_conclusao ao concluir e mantem excluido_em
 -- independente do status de negocio. Exclusao aprovada e logica.
-CREATE TABLE estoque (
+CREATE TABLE IF NOT EXISTS estoque (
     id               INT UNSIGNED NOT NULL AUTO_INCREMENT,
     tipo_item        ENUM('produto', 'material') NOT NULL,
     tem_variacoes    BOOLEAN NOT NULL DEFAULT FALSE,
@@ -160,7 +162,7 @@ CREATE TABLE estoque (
     KEY idx_estoque_ativo_quantidade (ativo, quantidade_atual)
 ) ENGINE=InnoDB DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
-CREATE TABLE material_cores (
+CREATE TABLE IF NOT EXISTS material_cores (
     id               INT UNSIGNED NOT NULL AUTO_INCREMENT,
     material_id      INT UNSIGNED NOT NULL,
     nome_cor         VARCHAR(100) NOT NULL,
@@ -180,7 +182,7 @@ CREATE TABLE material_cores (
     CONSTRAINT chk_material_cores_valor CHECK (valor_unitario >= 0)
 ) ENGINE=InnoDB DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
-CREATE TABLE pedido_itens (
+CREATE TABLE IF NOT EXISTS pedido_itens (
     id                INT UNSIGNED NOT NULL AUTO_INCREMENT,
     estoque_id        INT UNSIGNED NULL,
     material_id       INT UNSIGNED NULL,
@@ -229,7 +231,7 @@ CREATE TABLE pedido_itens (
 
 -- As FKs garantem a existencia do catalogo. A aplicacao valida seu tipo:
 -- produto, personalizacao, tecido, cor ou local, conforme cada coluna.
-CREATE TABLE pedido_item_tamanhos (
+CREATE TABLE IF NOT EXISTS pedido_item_tamanhos (
     id             INT UNSIGNED NOT NULL AUTO_INCREMENT,
     pedido_item_id INT UNSIGNED NOT NULL,
     tamanho        VARCHAR(10) NOT NULL,
@@ -246,7 +248,7 @@ CREATE TABLE pedido_item_tamanhos (
 -- na mesma transacao. Saldo insuficiente desfaz a operacao inteira.
 -- Iniciar ou concluir um pedido ja baixado nao desconta novamente.
 -- Edicao ajusta a diferenca; exclusao devolve somente o que teve baixa.
-CREATE TABLE estoque_movimentacoes (
+CREATE TABLE IF NOT EXISTS estoque_movimentacoes (
     id             INT UNSIGNED NOT NULL AUTO_INCREMENT,
     estoque_id     INT UNSIGNED NOT NULL,
     tipo           ENUM('entrada', 'saida') NOT NULL,
@@ -264,7 +266,7 @@ CREATE TABLE estoque_movimentacoes (
         REFERENCES colaboradores (id) ON DELETE RESTRICT ON UPDATE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
-CREATE TABLE solicitacoes (
+CREATE TABLE IF NOT EXISTS solicitacoes (
     id                          INT UNSIGNED NOT NULL AUTO_INCREMENT,
     tipo                        ENUM('edicao', 'exclusao', 'perfil') NOT NULL,
     pedido_id                   INT UNSIGNED NULL,
@@ -300,6 +302,122 @@ CREATE TABLE solicitacoes (
     CONSTRAINT fk_solicitacoes_administrador FOREIGN KEY (administrador_id)
         REFERENCES colaboradores (id) ON DELETE RESTRICT ON UPDATE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+
+-- =====================================================================
+-- Atualizacao de bancos criados antes das migracoes de novembro/2026
+-- =====================================================================
+-- Em banco novo, as tabelas acima ja nascem completas e este bloco nao faz nada.
+-- Em banco existente, as tabelas acima sao puladas (IF NOT EXISTS) e este
+-- bloco acrescenta somente o que falta. Substitui a aplicacao manual de:
+--   migracao_responsavel_documento_clientes.sql, migracao_cadastro_manual_clientes.sql
+--   e migracao_solicitacoes_clientes.sql.
+-- Nenhum dado existente e apagado ou alterado. Pode ser rodado varias vezes.
+-- Sintoma de banco desatualizado: "Banco de dados indisponivel" ao criar
+-- pedido ou cliente, com "Unknown column 'cadastro_manual'" no log do Flask.
+
+DROP PROCEDURE IF EXISTS ethreads_atualizar_banco;
+
+DELIMITER $$
+
+CREATE PROCEDURE ethreads_atualizar_banco()
+BEGIN
+    -- Em qualquer erro, o MySQL interrompe e mostra a mensagem; os passos já
+    -- concluídos continuam válidos e o script pode ser rodado de novo.
+
+    -- 1) clientes.responsavel
+    IF NOT EXISTS (SELECT 1 FROM information_schema.COLUMNS
+                   WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'clientes'
+                     AND COLUMN_NAME = 'responsavel') THEN
+        ALTER TABLE clientes ADD COLUMN responsavel VARCHAR(150) NULL AFTER nome;
+    END IF;
+
+    -- 2) clientes.cpf_cnpj
+    IF NOT EXISTS (SELECT 1 FROM information_schema.COLUMNS
+                   WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'clientes'
+                     AND COLUMN_NAME = 'cpf_cnpj') THEN
+        ALTER TABLE clientes ADD COLUMN cpf_cnpj VARCHAR(18) NULL AFTER responsavel;
+    END IF;
+
+    -- 3) clientes.cadastro_manual
+    --    Clientes que já existem ficam como cadastro manual (1), mantendo a
+    --    mesma visibilidade que tinham antes na tela de Clientes.
+    IF NOT EXISTS (SELECT 1 FROM information_schema.COLUMNS
+                   WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'clientes'
+                     AND COLUMN_NAME = 'cadastro_manual') THEN
+        ALTER TABLE clientes ADD COLUMN cadastro_manual BOOLEAN NOT NULL DEFAULT 1 AFTER ativo;
+    END IF;
+
+    -- 4) solicitacoes.cliente_id (pedidos de inativação/reativação de cliente)
+    IF NOT EXISTS (SELECT 1 FROM information_schema.COLUMNS
+                   WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'solicitacoes'
+                     AND COLUMN_NAME = 'cliente_id') THEN
+        ALTER TABLE solicitacoes ADD COLUMN cliente_id INT UNSIGNED NULL;
+    END IF;
+
+    -- 5) índice de solicitações por cliente e status
+    IF NOT EXISTS (SELECT 1 FROM information_schema.STATISTICS
+                   WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'solicitacoes'
+                     AND INDEX_NAME = 'idx_solicitacoes_cliente_status') THEN
+        ALTER TABLE solicitacoes ADD KEY idx_solicitacoes_cliente_status (cliente_id, status);
+    END IF;
+
+    -- 6) chave estrangeira solicitacoes.cliente_id -> clientes.id
+    IF NOT EXISTS (SELECT 1 FROM information_schema.TABLE_CONSTRAINTS
+                   WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'solicitacoes'
+                     AND CONSTRAINT_NAME = 'fk_solicitacoes_cliente') THEN
+        ALTER TABLE solicitacoes ADD CONSTRAINT fk_solicitacoes_cliente FOREIGN KEY (cliente_id)
+            REFERENCES clientes (id) ON DELETE RESTRICT ON UPDATE RESTRICT;
+    END IF;
+
+    -- 7) regra "cada solicitação aponta para exatamente um alvo", agora
+    --    incluindo cliente_id. Só recria se a versão atual ainda não o considera.
+    IF NOT EXISTS (SELECT 1 FROM information_schema.CHECK_CONSTRAINTS
+                   WHERE CONSTRAINT_SCHEMA = DATABASE()
+                     AND CONSTRAINT_NAME = 'chk_solicitacoes_alvo_exclusivo'
+                     AND CHECK_CLAUSE LIKE '%cliente_id%') THEN
+        IF EXISTS (SELECT 1 FROM information_schema.CHECK_CONSTRAINTS
+                   WHERE CONSTRAINT_SCHEMA = DATABASE()
+                     AND CONSTRAINT_NAME = 'chk_solicitacoes_alvo_exclusivo') THEN
+            ALTER TABLE solicitacoes DROP CHECK chk_solicitacoes_alvo_exclusivo;
+        END IF;
+        ALTER TABLE solicitacoes ADD CONSTRAINT chk_solicitacoes_alvo_exclusivo CHECK (
+            ((pedido_id IS NOT NULL) + (estoque_id IS NOT NULL) +
+             (colaborador_alvo_id IS NOT NULL) + (cliente_id IS NOT NULL)) = 1
+        );
+    END IF;
+END$$
+
+DELIMITER ;
+
+CALL ethreads_atualizar_banco();
+DROP PROCEDURE ethreads_atualizar_banco;
+
+-- Conferência final: todas as linhas devem mostrar OK.
+SELECT 'clientes.responsavel' AS item,
+       IF(COUNT(*) = 1, 'OK', 'FALTANDO') AS situacao
+  FROM information_schema.COLUMNS
+ WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'clientes' AND COLUMN_NAME = 'responsavel'
+UNION ALL
+SELECT 'clientes.cpf_cnpj', IF(COUNT(*) = 1, 'OK', 'FALTANDO')
+  FROM information_schema.COLUMNS
+ WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'clientes' AND COLUMN_NAME = 'cpf_cnpj'
+UNION ALL
+SELECT 'clientes.cadastro_manual', IF(COUNT(*) = 1, 'OK', 'FALTANDO')
+  FROM information_schema.COLUMNS
+ WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'clientes' AND COLUMN_NAME = 'cadastro_manual'
+UNION ALL
+SELECT 'solicitacoes.cliente_id', IF(COUNT(*) = 1, 'OK', 'FALTANDO')
+  FROM information_schema.COLUMNS
+ WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'solicitacoes' AND COLUMN_NAME = 'cliente_id'
+UNION ALL
+SELECT 'fk_solicitacoes_cliente', IF(COUNT(*) = 1, 'OK', 'FALTANDO')
+  FROM information_schema.TABLE_CONSTRAINTS
+ WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'solicitacoes' AND CONSTRAINT_NAME = 'fk_solicitacoes_cliente'
+UNION ALL
+SELECT 'chk_solicitacoes_alvo_exclusivo (com cliente_id)', IF(COUNT(*) = 1, 'OK', 'FALTANDO')
+  FROM information_schema.CHECK_CONSTRAINTS
+ WHERE CONSTRAINT_SCHEMA = DATABASE() AND CONSTRAINT_NAME = 'chk_solicitacoes_alvo_exclusivo'
+   AND CHECK_CLAUSE LIKE '%cliente_id%';
 
 -- Verificacao manual apos a criacao (esperado: 11 tabelas):
 SHOW TABLES;

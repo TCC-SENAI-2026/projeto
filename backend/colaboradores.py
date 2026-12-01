@@ -10,6 +10,7 @@ from resources.foto_colaborador import ler_foto_formulario
 from database.connection import db_cursor
 import resources.email_service as email_service
 import resources.seguranca as seguranca
+from resources.validacoes import data_valida, validar_cpf, validar_email
 
 # Segurança (mesmo padrão do login.py):
 #  - @admin_required em cada rota: exige sessão válida e perfil administrador, lidos do banco
@@ -105,6 +106,13 @@ def validar_dados(dados):
         return 'Informe o e-mail do colaborador.'
     if len(dados['email']) > 254:
         return 'O e-mail pode ter no máximo 254 caracteres.'
+    # Regras de formato centralizadas em resources/validacoes.py.
+    if not validar_email(dados['email']):
+        return 'E-mail inválido. Use o formato nome@empresa.com.'
+    if dados['cpf'] and not validar_cpf(dados['cpf']):
+        return 'CPF inválido. Confira os números digitados.'
+    if dados['data_contrato'] and not data_valida(dados['data_contrato']):
+        return 'Data de contratação inválida.'
     return validar_canais(dados['preferencia_notificacoes'], dados['email'], dados['telefone'])
 
 

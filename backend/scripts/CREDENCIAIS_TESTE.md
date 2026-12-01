@@ -134,3 +134,11 @@ Esses testes **não** conectam ao MySQL real; validam a lógica isolada. A valid
 - Nunca inclua senhas neste documento.
 - Para a instalação da empresa, use um banco separado e provisione o administrador com `create_admin.py`.
 - O arquivo `backend/.env` fica fora do repositório; cada integrante configura o seu localmente.
+
+## Conta do teste end-to-end
+
+| Perfil | RE | Senha | Nível de acesso |
+|---|---|---|---|
+| Usuário Teste E2E | `9999` | `TesteE2E@2026` (ou `E2E_SENHA`) | `colaborador` |
+
+Criada por `backend/.venv/bin/python backend/scripts/criar_usuarios_teste.py --e2e`, junto com o estoque de teste. Uso e detalhes em `e2e/README.md`.

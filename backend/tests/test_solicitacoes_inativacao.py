@@ -154,16 +154,16 @@ class TestSolicitacoesInativacao(unittest.TestCase):
         with patch('clientes.db_cursor', solicitacoes.db_cursor), patch('clientes.salvar_logo', return_value=None):
             res = self.client.post('/cadastrar-cliente', headers=self.headers,
                                    data={'nome_empresa': 'Novo cliente', 'responsavel': 'Contato',
-                                         'cpf_cnpj': '00.000.000/0001-00'})
+                                         'cpf_cnpj': '11.222.333/0001-81'})
             self.assertEqual(res.status_code, 200, res.get_json())
             self.assertEqual(self.client.get('/editar-cliente/2').json[1:3],
-                             ['Contato', '00.000.000/0001-00'])
+                             ['Contato', '11.222.333/0001-81'])
             res = self.client.post('/editar-cliente/2', headers=self.headers,
                                    data={'nome_empresa': 'Novo cliente', 'responsavel': 'Outro contato',
-                                         'cpf_cnpj': '000.000.000-00'})
+                                         'cpf_cnpj': '529.982.247-25'})
             self.assertEqual(res.status_code, 200, res.get_json())
             self.assertEqual(self.client.get('/editar-cliente/2').json[1:3],
-                             ['Outro contato', '000.000.000-00'])
+                             ['Outro contato', '529.982.247-25'])
         self.assertEqual(self.db.execute('SELECT ativo FROM clientes WHERE id=2').fetchone()[0], 1)
 
     def reativar_estoque(self):

@@ -1,5 +1,6 @@
 import { useAvisos } from '../hooks/useAvisos';
 import { mascaraTelefone } from '../utils/formatacao';
+import { validarData, validarEmail } from '../utils/validacoes';
 import { useEffect, useState } from "react";
 import { guardarRascunhoPedido, lerRascunhoPedido } from "../utils/dados_temporarios";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -65,6 +66,19 @@ function NovoPedido() {
         }
         if (form.contato && !validarTelefone(form.contato)) {
             setErroTelefone('Telefone inválido. Use o formato (11) 99999-9999.');
+            return;
+        }
+        // Mesmas regras do backend (backend/resources/validacoes.py).
+        if (form.email && !validarEmail(form.email)) {
+            await avisar('E-mail do cliente inválido.');
+            return;
+        }
+        if (!validarData(form.dataPedido)) {
+            await avisar('Data do pedido inválida.');
+            return;
+        }
+        if (form.prazoEntrega && !validarData(form.prazoEntrega)) {
+            await avisar('Prazo de entrega inválido.');
             return;
         }
         if (form.prazoEntrega && form.dataPedido && form.prazoEntrega < form.dataPedido) {

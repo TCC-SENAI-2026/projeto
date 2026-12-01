@@ -12,6 +12,7 @@ from werkzeug.utils import secure_filename
 from auth.decorators import admin_required, login_required
 from database.connection import db_cursor, open_connection
 from resources.controle_estoque import FILTRO_ESTOQUE_PECAS
+from resources.validacoes import converter_data, validar_email
 
 # Locais permitidos por tipo de produto (label exato enviado pelo frontend)
 LOCAIS_VALIDOS_POR_PRODUTO = {
@@ -52,6 +53,26 @@ def _validar_telefone(tel):
         return True
     nums = re.sub(r'\D', '', tel)
     return 10 <= len(nums) <= 11
+
+
+def _validar_datas_pedido(data_pedido, prazo_entrega):
+    """Confere o formato das datas e se o prazo não vem antes do pedido.
+
+    Devolve a mensagem de erro para o usuário, ou None se estiver tudo certo.
+    Sem esta checagem, uma data inválida só seria recusada pelo MySQL e o
+    usuário receberia a mensagem genérica de "banco indisponível".
+    """
+    try:
+        inicio = converter_data(data_pedido) if data_pedido else None
+    except ValueError:
+        return 'Data do pedido inválida.'
+    try:
+        prazo = converter_data(prazo_entrega) if prazo_entrega else None
+    except ValueError:
+        return 'Prazo de entrega inválido.'
+    if inicio and prazo and prazo < inicio:
+        return 'O prazo de entrega não pode ser anterior à data do pedido.'
+    return None
 
 
 def _validar_produto_estoque(cursor, estoque_id):
@@ -401,6 +422,11 @@ def criar_pedido():
         return jsonify(success=False, msg='Selecione pelo menos um produto.'), 400
     if contato and not _validar_telefone(contato):
         return jsonify(success=False, msg='Telefone inválido. Use o formato (11) 99999-9999.'), 400
+    if email_cliente and not validar_email(email_cliente):
+        return jsonify(success=False, msg='E-mail do cliente inválido.'), 400
+    erro_data = _validar_datas_pedido(data_pedido, prazo_entrega)
+    if erro_data:
+        return jsonify(success=False, msg=erro_data), 400
 
     colaborador_id = g.colaborador['id']
 
@@ -733,6 +759,16 @@ def atualizar_pedido(pedido_id):
     ficha        = dados.get('ficha') or {}
     pedido_data  = dados.get('pedido') or {}
     produtos     = pedido_data.get('produtos') or []
+
+    # Mesmas regras da criação. Valida antes de abrir a transação.
+    if not isinstance(ficha, dict):
+        return jsonify(success=False, msg='Dados do pedido inválidos.'), 400
+    email_ficha = (ficha.get('email') or '').strip()
+    if email_ficha and not validar_email(email_ficha):
+        return jsonify(success=False, msg='E-mail do cliente inválido.'), 400
+    erro_data = _validar_datas_pedido(ficha.get('dataPedido'), ficha.get('entrega'))
+    if erro_data:
+        return jsonify(success=False, msg=erro_data), 400
 
     conn = open_connection()
     try:

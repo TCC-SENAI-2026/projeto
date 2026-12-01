@@ -1,4 +1,5 @@
 import { mascaraTelefone } from '../utils/formatacao';
+import { validarData, validarEmail } from '../utils/validacoes';
 import { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
 import FotoProdutoEstoque from "./FotoProdutoEstoque";
@@ -120,6 +121,20 @@ function EditarPedidoModal({ pedido, onFechar, onSalvar }) {
 
         if (faltando.length > 0) {
             setErro(`Preencha: ${faltando.join(", ")}`);
+            return;
+        }
+
+        // Mesmas regras do backend (backend/resources/validacoes.py).
+        if (!validarEmail(ficha.email)) {
+            setErro("E-mail do cliente inválido.");
+            return;
+        }
+        if (!validarData(ficha.dataPedido) || !validarData(ficha.entrega)) {
+            setErro("Data do pedido ou prazo de entrega inválido.");
+            return;
+        }
+        if (ficha.entrega < ficha.dataPedido) {
+            setErro("O prazo de entrega não pode ser anterior à data do pedido.");
             return;
         }
 
