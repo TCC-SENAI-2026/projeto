@@ -131,7 +131,8 @@ def processar_alteracao_perfil(proposta, alvo=None):
         antes = estado_perfil(atual)
         campos = {k: v for k, v in campos.items() if v != antes[k]}
         if not campos:
-            raise ErroPerfil('Você ainda não alterou nada.')
+            conn.rollback()
+            return jsonify(success=True, modo='sem_alteracoes'), 200
         verificar_email(cursor, campos.get('email', atual['email']), colaborador_id)
         if g.colaborador['nivel_acesso'] == 'administrador':
             aplicar_campos(cursor, colaborador_id, campos)

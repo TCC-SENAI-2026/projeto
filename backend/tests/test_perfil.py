@@ -132,6 +132,15 @@ class TestPerfil(unittest.TestCase):
         perfil = self.client.get('/perfil').get_json()
         self.assertEqual(perfil['solicitacao']['status'], 'pendente')
 
+    def test_salvar_perfil_igual_retorna_sem_mensagem_e_sem_gravacao(self):
+        antes = self.atual()
+        resposta = self.propor({'nome': ' Pessoa ', 'telefone': ''})
+        self.assertEqual(resposta.status_code, 200)
+        self.assertEqual(resposta.get_json(), {'success': True, 'modo': 'sem_alteracoes'})
+        self.assertEqual(self.atual(), antes)
+        self.assertEqual(self.db.execute('SELECT COUNT(*) FROM solicitacoes').fetchone()[0], 0)
+        self.conn.commit.assert_not_called()
+
     def test_outro_colaborador_e_campos_bloqueados_rejeitados(self):
         response = self.client.post('/solicitacoes', headers=self.headers, json={
             'tipo': 'perfil', 'colaborador_alvo_id': 3, 'dados_propostos': {'nome': 'Outro'},

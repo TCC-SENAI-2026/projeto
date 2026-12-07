@@ -230,7 +230,7 @@ def listar_estoque():
                 id, tipo_item, nome_item, categoria, unidade_medida, ativo,
                 fornecedor, quantidade_atual, estoque_minimo,
                 valor_unitario, observacoes, catalogo_item_id, tem_variacoes,
-                (imagem_dados IS NOT NULL) AS tem_imagem
+                (imagem_dados IS NOT NULL AND LENGTH(imagem_dados) > 0) AS tem_imagem
             FROM estoque
             WHERE ativo = %s
             ORDER BY id DESC;

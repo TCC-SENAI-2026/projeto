@@ -81,6 +81,10 @@ function Perfil() {
         setErro('');
         try {
             const resposta = await salvarPerfil(form, foto, removerFoto);
+            if (resposta.modo === 'sem_alteracoes') {
+                cancelar();
+                return;
+            }
             setMensagem(resposta.msg);
             setEditando(false);
             setFoto(null);

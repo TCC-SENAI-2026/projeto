@@ -2,9 +2,10 @@
 
 from contextlib import contextmanager
 from threading import Lock
+from time import monotonic, sleep
 
-from flask import current_app
-from mysql.connector import InterfaceError
+from flask import current_app, has_request_context, request
+from mysql.connector import InterfaceError, PoolError
 from mysql.connector.pooling import MySQLConnectionPool
 
 
@@ -35,7 +36,21 @@ def open_connection():
                 autocommit=False,
             )
         pool = state['pool']
-    return pool.get_connection()
+
+    # As miniaturas chegam em paralelo, inclusive nas consultas de sessão.
+    # Aguarda fora do lock para que outras requisições possam devolver conexões.
+    if not has_request_context() or request.endpoint != 'estoque.servir_imagem_estoque':
+        return pool.get_connection()
+
+    prazo = monotonic() + 1
+    while True:
+        try:
+            return pool.get_connection()
+        except PoolError:
+            restante = prazo - monotonic()
+            if restante <= 0:
+                raise
+            sleep(min(0.02, restante))
 
 
 @contextmanager

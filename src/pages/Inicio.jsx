@@ -128,7 +128,7 @@ function Inicio() {
             {/* Estoque */}
             <div
               className="dashboard-card clicavel"
-              {...cardProps("/estoque")}
+              {...cardProps("/estoque?filtro=")}
             >
               <div className="card-top">
                 <span>Total em Estoque</span>

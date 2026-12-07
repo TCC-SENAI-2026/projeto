@@ -69,10 +69,18 @@
 .estoque-thumb {
     width: 48px;
     height: 48px;
-    object-fit: contain;
+    display: grid;
+    place-items: center;
     border-radius: 10px;
     flex-shrink: 0;
     background: #f1f5f9;
+}
+
+.estoque-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    border-radius: inherit;
 }
 
 .produto p,

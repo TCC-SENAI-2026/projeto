@@ -411,7 +411,10 @@ def criar_pedido():
     obs_geral     = dados.get('obs_geral') or None
     produtos      = dados.get('produtos', [])
     contato       = (dados.get('contato') or '').strip() or None
+    cliente_id    = dados.get('cliente_id')
 
+    if cliente_id is not None and (type(cliente_id) is not int or cliente_id <= 0):
+        return jsonify(success=False, msg='Cliente selecionado inválido.'), 400
     if prioridade not in ('baixa', 'media', 'alta'):
         prioridade = 'media'
     if not nome_cliente:
@@ -434,34 +437,38 @@ def criar_pedido():
     try:
         cursor = conn.cursor(dictionary=True, buffered=True)
 
-        # E-mail identifica o cliente recorrente; sem ele, não vincula
-        # o pedido a um cadastro que possua outro e-mail.
-        if email_cliente:
-            cursor.execute(
-                "SELECT id FROM clientes WHERE LOWER(TRIM(email)) = %s AND ativo = 1 "
-                "ORDER BY cadastro_manual DESC, id LIMIT 1",
-                (email_cliente,)
-            )
+        if cliente_id is not None:
+            cursor.execute("SELECT id FROM clientes WHERE id = %s AND ativo = 1", (cliente_id,))
+            if not cursor.fetchone():
+                conn.rollback()
+                cursor.close()
+                return jsonify(success=False, msg='O cliente selecionado não está mais disponível.'), 409
         else:
-            cursor.execute(
-                "SELECT id FROM clientes WHERE LOWER(TRIM(nome)) = LOWER(TRIM(%s)) "
-                "AND NULLIF(TRIM(email), '') IS NULL AND ativo = 1",
-                (nome_cliente,)
-            )
-        correspondencias = cursor.fetchall()
+            # Pedidos com preenchimento manual mantêm a identificação de clientes recorrentes.
+            if email_cliente:
+                cursor.execute(
+                    "SELECT id FROM clientes WHERE LOWER(TRIM(email)) = %s AND ativo = 1 "
+                    "ORDER BY cadastro_manual DESC, id LIMIT 1",
+                    (email_cliente,)
+                )
+            else:
+                cursor.execute(
+                    "SELECT id FROM clientes WHERE LOWER(TRIM(nome)) = LOWER(TRIM(%s)) "
+                    "AND NULLIF(TRIM(email), '') IS NULL AND ativo = 1",
+                    (nome_cliente,)
+                )
+            correspondencias = cursor.fetchall()
 
-        if len(correspondencias) == 1:
-            cliente_id = correspondencias[0]['id']
-        elif len(correspondencias) > 1 and email_cliente:
-            cursor.execute(
-                "SELECT id FROM clientes "
-                "WHERE LOWER(TRIM(nome)) = LOWER(TRIM(%s)) AND email = %s AND ativo = 1",
-                (nome_cliente, email_cliente)
-            )
-            unico = cursor.fetchone()
-            cliente_id = unico['id'] if unico else None
-        else:
-            cliente_id = None
+            if len(correspondencias) == 1:
+                cliente_id = correspondencias[0]['id']
+            elif len(correspondencias) > 1 and email_cliente:
+                cursor.execute(
+                    "SELECT id FROM clientes "
+                    "WHERE LOWER(TRIM(nome)) = LOWER(TRIM(%s)) AND email = %s AND ativo = 1",
+                    (nome_cliente, email_cliente)
+                )
+                unico = cursor.fetchone()
+                cliente_id = unico['id'] if unico else None
 
         if cliente_id is None:
             cursor.execute(

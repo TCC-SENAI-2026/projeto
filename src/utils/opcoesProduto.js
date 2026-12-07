@@ -1,10 +1,13 @@
 export const TAMANHOS = ["P", "M", "G", "GG", "G1", "G2"];
 
 export const PERSONALIZACOES = [
-    { group: "Básicos", options: ["Bordado", "Silk Screen (Serigrafia)", "Estampa Digital (DTG)", "Sublimação", "Transfer", "Vinil Termocolante"] },
-    { group: "Intermediários", options: ["Relevo (3D Puff)", "Bordado 3D", "Patch (Aplicação)", "Termocolante", "Foil (Metalizado)", "Flocado (Aveludado)"] },
-    { group: "Avançados", options: ["Laser Cut", "Gravação a Laser", "Estampa UV", "Impressão 3D", "Pedraria", "Lantejoulas"] },
-    { group: "Efeitos / Estilo", options: ["Transparente", "Degradê", "Brilho (Glitter)", "Fosco"] },
+    "Bordado Computadorizado",
+    "Silk Screen",
+    "Sublimação",
+    "DTF",
+    "Transfer",
+    "Filme de Recorte",
+    "DTG",
 ];
 
 export const LOCAIS = [

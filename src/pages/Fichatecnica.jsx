@@ -28,7 +28,7 @@ function FichaTecnica() {
         return artes.map(arte => {
             if (arte instanceof File) return URL.createObjectURL(arte);
             if (arte?.logoCliente) {
-                return `http://localhost:5000/static/uploads/${encodeURIComponent(arte.logoCliente)}`;
+                return `/api/static/uploads/${encodeURIComponent(arte.logoCliente)}`;
             }
             return null;
         });

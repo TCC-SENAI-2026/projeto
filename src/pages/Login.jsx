@@ -5,6 +5,12 @@ import Modal from "../components/Modal";
 import { api } from "../services/api";
 import "../styles/login.css";
 
+const LIMITE_RE = 6;
+
+function filtrarRE(valor) {
+  return valor.replace(/\D/g, "").slice(0, LIMITE_RE);
+}
+
 function Login() {
   const [re, setRe] = useState("");
   const { colaborador, entrar } = useAuth();
@@ -74,13 +80,12 @@ function Login() {
         <div className="campo">
           <input
             value={re}
-            onChange={(e) =>
-              setRe(e.target.value.slice(0, 20)) // só limita tamanho
-            }
+            onChange={(e) => setRe(filtrarRE(e.target.value))}
             placeholder="Digite seu RE"
             name="re"
             autoComplete="username"
-            maxLength={20}
+            inputMode="numeric"
+            maxLength={LIMITE_RE}
             required
             disabled={enviando}
             aria-label="RE"
@@ -141,7 +146,8 @@ function Login() {
 
       <form className="modal-body" onSubmit={solicitarRedefinicao}>
         <input placeholder="Digite seu RE" aria-label="RE para redefinição" value={reRecuperacao}
-          onChange={(e) => setReRecuperacao(e.target.value)} maxLength={20} required disabled={solicitando} />
+          onChange={(e) => setReRecuperacao(filtrarRE(e.target.value))}
+          inputMode="numeric" maxLength={LIMITE_RE} required disabled={solicitando} />
         <button type="submit" disabled={solicitando || !reRecuperacao.trim()}>
           {solicitando ? "Enviando..." : "Enviar"}
         </button>

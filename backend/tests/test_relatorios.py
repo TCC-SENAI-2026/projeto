@@ -23,7 +23,10 @@ class TestRelatorios(unittest.TestCase):
             CREATE TABLE pedidos (id INTEGER, status TEXT, data_conclusao TEXT, excluido_em TEXT);
             CREATE TABLE pedido_itens (id INTEGER, pedido_id INTEGER);
             CREATE TABLE pedido_item_tamanhos (pedido_item_id INTEGER, quantidade INTEGER);
-            CREATE TABLE estoque (ativo INTEGER, quantidade_atual INTEGER, estoque_minimo INTEGER);
+            CREATE TABLE estoque (id INTEGER PRIMARY KEY, ativo INTEGER, quantidade_atual INTEGER,
+                                  estoque_minimo INTEGER, tipo_item TEXT DEFAULT 'produto',
+                                  tem_variacoes INTEGER DEFAULT 0);
+            CREATE TABLE material_cores (material_id INTEGER, quantidade_atual INTEGER, estoque_minimo INTEGER);
             INSERT INTO pedidos VALUES
                 (1, 'concluido', '2026-10-01', NULL),
                 (2, 'concluido', '2026-10-31 23:59:59', NULL),
@@ -38,7 +41,8 @@ class TestRelatorios(unittest.TestCase):
             INSERT INTO pedido_itens VALUES (1,1),(2,1),(3,2),(4,3),(5,4),(6,5),(7,8),(8,9);
             INSERT INTO pedido_item_tamanhos VALUES
                 (1,2),(1,3),(2,4),(3,6),(4,10),(5,100),(6,100),(7,100),(8,20);
-            INSERT INTO estoque VALUES (1,0,5),(1,5,5),(1,6,5),(0,0,5);
+            INSERT INTO estoque (ativo, quantidade_atual, estoque_minimo)
+                VALUES (1,0,5),(1,5,5),(1,6,5),(0,0,5);
         """)
         db = self.db
 
@@ -86,6 +90,20 @@ class TestRelatorios(unittest.TestCase):
         meses = response.get_json()['data']['meses']
         self.assertEqual(len(meses), 12)
         self.assertEqual([m['total'] for m in meses], [0,0,0,0,0,0,0,0,10,15,20,0])
+
+    def test_estoque_baixo_considera_cores_e_conta_cada_material_uma_vez(self):
+        self.db.executescript("""
+            DELETE FROM estoque;
+            INSERT INTO estoque VALUES
+                (1,1,0,0,'material',1),
+                (2,1,20,5,'material',1),
+                (3,1,20,5,'material',1),
+                (4,0,0,0,'material',1),
+                (5,1,5,5,'material',0);
+            INSERT INTO material_cores VALUES (1,10,2),(2,2,2),(2,0,3),(4,0,3);
+        """)
+        dados = self.client.get('/relatorios/resumo').get_json()['data']
+        self.assertEqual(dados['estoque_baixo'], 3)
 
     def test_banco_vazio_retorna_zeros(self):
         for tabela in ('pedidos', 'pedido_itens', 'pedido_item_tamanhos', 'estoque'):

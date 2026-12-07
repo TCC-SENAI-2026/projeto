@@ -271,7 +271,7 @@ function EditarPedidoModal({ pedido, onFechar, onSalvar }) {
                                     )}
 
                                     <div className="modelo-selects">
-                                        <SelectOpcoes label="Personalização" groups={PERSONALIZACOES}
+                                        <SelectOpcoes label="Personalização" options={PERSONALIZACOES} manterValorSalvo
                                             value={p.detalhes?.personalizacao || ""}
                                             onChange={e => setDetalhe(i, "personalizacao", e.target.value)} />
                                         <SelectTecidoCor {...tecidosEstoque} detalhes={p.detalhes || {}}

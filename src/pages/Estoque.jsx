@@ -7,6 +7,7 @@ import { api } from "../services/api.js";
 
 import Sidebar from "../components/Sidebar";
 import Modal from "../components/Modal";
+import FotoProdutoEstoque from "../components/FotoProdutoEstoque";
 
 import "../styles/padrao.css";
 import "../styles/estoque.css";
@@ -19,9 +20,8 @@ function Estoque() {
     const navigate = useNavigate();
     const [exclusao, setExclusao] = useState(null);
 
-    // O filtro vem da URL: /estoque?filtro=baixo
     const [searchParams, setSearchParams] = useSearchParams();
-    const filtro = searchParams.get("filtro") || "";
+    const filtro = searchParams.get("filtro") ?? "produtos";
     const inativos = filtro === 'inativos';
 
     const [estoque, setEstoque] = useState([]);
@@ -61,8 +61,7 @@ function Estoque() {
 
     function mudarFiltro(e) {
         setItemSelecionado(null);
-        const valor = e.target.value;
-        setSearchParams(valor ? { filtro: valor } : {});
+        setSearchParams({ filtro: e.target.value });
     }
 
     const itensFiltrados = filtrarEstoque(estoque, filtro, pesquisa);
@@ -197,16 +196,13 @@ function Estoque() {
                                         {/* ITEM */}
                                         <div className="item-info">
                                             {item.tipo_item?.toLowerCase() === "produto" && (
-                                                item.tem_imagem ? (
-                                                    <img
-                                                        className="estoque-thumb"
-                                                        src={`/api/estoque/${item.id}/imagem?v=${item.id}`}
-                                                        alt={item.nome_item}
-                                                        loading="lazy"
-                                                    />
-                                                ) : (
-                                                    <div className="img" aria-hidden="true"></div>
-                                                )
+                                                <FotoProdutoEstoque
+                                                    className="estoque-thumb"
+                                                    estoqueId={item.id}
+                                                    nome={item.nome_item}
+                                                    temImagem={!!item.tem_imagem}
+                                                    loading="lazy"
+                                                />
                                             )}
 
                                             {item.tipo_item?.toLowerCase() !== "produto" && (

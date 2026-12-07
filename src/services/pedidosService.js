@@ -112,6 +112,7 @@ export async function buscarPedido(id) {
 
 export async function salvarPedido({ pedido, ficha, artesOrdenadas = [] }) {
     const payload = {
+        cliente_id:    ficha.clienteId ?? null,
         nome_cliente:  ficha.cliente,
         email_cliente: ficha.email  || null,
         data_pedido:   ficha.dataPedido,

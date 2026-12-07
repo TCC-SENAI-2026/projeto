@@ -36,6 +36,7 @@ CREATE TABLE IF NOT EXISTS colaboradores (
     senha_hash               VARCHAR(255) NULL,
     conta_ativada            BOOLEAN NOT NULL DEFAULT 0,
     ativo                    BOOLEAN NOT NULL DEFAULT 1,
+    data_nascimento          DATE NULL,
     data_contrato            DATE NULL,
     salario                  DECIMAL(10,2) NULL,
     preferencia_notificacoes VARCHAR(20) NOT NULL DEFAULT 'email',

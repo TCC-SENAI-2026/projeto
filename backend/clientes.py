@@ -1,3 +1,4 @@
+import json
 import os
 import re
 import uuid
@@ -24,6 +25,10 @@ PADRAO_ENDERECO = re.compile(
     r'^(?P<rua>.+?), (?P<numero>[^,]+?) - (?P<municipio>.+?)/(?P<estado>[A-Z]{2})'
     r'(?: - CEP (?P<cep>[\d-]+))?$'
 )
+CAMPOS_ENDERECO = ('rua', 'numero', 'municipio', 'estado', 'cep')
+PADRAO_CEP = re.compile(r'[0-9]{5}-?[0-9]{3}')
+PADRAO_NUMERO = re.compile(r'(?:[0-9]{1,7}[a-z]?|s/n)', re.IGNORECASE)
+UFS = frozenset('AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO'.split())
 
 
 def texto(nome):
@@ -33,22 +38,43 @@ def texto(nome):
 
 
 def montar_endereco(rua, numero, municipio, estado, cep):
-    if rua and numero and municipio and estado:
-        endereco = f'{rua}, {numero} - {municipio}/{estado.upper()}'
-        return f'{endereco} - CEP {cep}' if cep else endereco
-    partes = [parte for parte in (rua, numero, municipio, estado, cep) if parte]
-    return ', '.join(partes) or None
+    partes = [rua or '', numero or '', municipio or '', (estado or '').upper(), cep or '']
+    return json.dumps(partes, ensure_ascii=False, separators=(',', ':')) if any(partes) else None
 
 
 def separar_endereco(endereco):
-    """Inverso de montar_endereco. Endereço fora do padrão vai inteiro no campo rua."""
-    vazio = {'rua': '', 'numero': '', 'municipio': '', 'estado': '', 'cep': ''}
+    """Lê o endereço estruturado e os formatos de cadastros anteriores."""
+    campos = dict.fromkeys(CAMPOS_ENDERECO, '')
     if not endereco:
-        return vazio
+        return campos
+    endereco = endereco.strip()
+    if endereco.startswith('['):
+        try:
+            partes = json.loads(endereco)
+        except ValueError:
+            partes = None
+        if isinstance(partes, list) and len(partes) == len(campos) and all(isinstance(parte, str) for parte in partes):
+            return dict(zip(CAMPOS_ENDERECO, partes))
+
     achado = PADRAO_ENDERECO.match(endereco)
-    if not achado:
-        return {**vazio, 'rua': endereco}
-    return {chave: valor or '' for chave, valor in achado.groupdict().items()}
+    if achado:
+        return {chave: valor or '' for chave, valor in achado.groupdict().items()}
+
+    # Cadastros antigos também podem ter campos separados apenas por vírgulas.
+    partes = [parte.strip() for parte in endereco.split(',') if parte.strip()]
+    if partes and PADRAO_NUMERO.fullmatch(partes[-1]) and len(partes) > 1:
+        campos['numero'] = partes.pop()
+    if partes and PADRAO_CEP.fullmatch(partes[-1]):
+        cep = partes.pop().replace('-', '')
+        campos['cep'] = f'{cep[:5]}-{cep[5:]}'
+    if partes and partes[-1].upper() in UFS:
+        campos['estado'] = partes.pop().upper()
+        if len(partes) > 1 and not PADRAO_NUMERO.fullmatch(partes[-1]):
+            campos['municipio'] = partes.pop()
+    if not campos['numero'] and len(partes) > 1 and PADRAO_NUMERO.fullmatch(partes[-1]):
+        campos['numero'] = partes.pop()
+    campos['rua'] = ', '.join(partes)
+    return campos
 
 
 def linha_para_front(cliente):

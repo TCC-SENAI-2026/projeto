@@ -43,8 +43,17 @@ def resumo():
         """, (inicio, fim))
         dados['producao_total'] = int(cursor.fetchone()['producao_total'])
         cursor.execute("""
-            SELECT COUNT(*) AS estoque_baixo FROM estoque
-            WHERE ativo = 1 AND quantidade_atual <= estoque_minimo
+            SELECT COUNT(*) AS estoque_baixo FROM estoque e
+            WHERE e.ativo = 1 AND CASE
+                WHEN e.tipo_item = 'material' AND e.tem_variacoes = 1 THEN
+                    NOT EXISTS (
+                        SELECT 1 FROM material_cores c WHERE c.material_id = e.id
+                    ) OR EXISTS (
+                        SELECT 1 FROM material_cores c WHERE c.material_id = e.id
+                        AND c.quantidade_atual <= c.estoque_minimo
+                    )
+                ELSE e.quantidade_atual <= e.estoque_minimo
+            END
         """)
         dados['estoque_baixo'] = cursor.fetchone()['estoque_baixo']
     return jsonify(success=True, data={**dados, 'ano': inicio.year, 'mes': inicio.month})

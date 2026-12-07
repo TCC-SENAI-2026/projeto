@@ -253,14 +253,18 @@ function Clientes() {
 
                                         <div className="modal-info">
                                             <span className="modal-label">
-                                                Rua e número
+                                                Rua
                                             </span>
 
                                             <p className="modal-value">
-                                                {clienteSelecionado[6]
-                                                    ? `${clienteSelecionado[6]}, ${clienteSelecionado[7] || "s/n"}`
-                                                    : "Não informado"
-                                                }
+                                                {clienteSelecionado[6] || "Não informado"}
+                                            </p>
+                                        </div>
+
+                                        <div className="modal-info">
+                                            <span className="modal-label">Número</span>
+                                            <p className="modal-value">
+                                                {clienteSelecionado[7] || "Não informado"}
                                             </p>
                                         </div>
 
@@ -317,6 +321,7 @@ function Clientes() {
                                         navigate("/pedidos/novo", {
                                             state: {
                                                 cliente: {
+                                                    id: clienteSelecionado[13],
                                                     nomeCliente: clienteSelecionado[0] || "",
                                                     contato: clienteSelecionado[3] || "",
                                                     email: clienteSelecionado[4] || "",

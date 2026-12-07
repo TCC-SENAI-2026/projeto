@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { guardarRascunhoPedido, lerRascunhoPedido } from "../utils/dados_temporarios";
 import { useLocation, useNavigate } from "react-router-dom";
 import Sidebar from "../components/Sidebar";
+import { api } from "../services/api";
 import "../styles/padrao.css";
 import "../styles/formulario.css";
 import "../styles/Novopedido.css";
@@ -19,11 +20,14 @@ function NovoPedido() {
     const navigate = useNavigate();
     const location = useLocation();
     const clienteInicial = location.state?.cliente;
+    const [clientes, setClientes] = useState([]);
+    const [estadoClientes, setEstadoClientes] = useState('carregando');
 
     const [form, setForm] = useState(() => {
         const rascunho = lerRascunhoPedido('identificacaoPedido', {});
         const cliente = clienteInicial && rascunho.origemCliente !== location.key
             ? {
+                clienteId: clienteInicial.id ?? null,
                 nomeCliente: clienteInicial.nomeCliente,
                 contato: mascaraTelefone(String(clienteInicial.contato || '')),
                 email: clienteInicial.email,
@@ -34,7 +38,7 @@ function NovoPedido() {
 
         return {
             nomeCliente: '', contato: '', email: '', dataPedido: '', prazoEntrega: '',
-            obsGeral: '', logoCliente: null, ...rascunho, ...cliente,
+            obsGeral: '', logoCliente: null, clienteId: null, ...rascunho, ...cliente,
         };
     });
 
@@ -42,7 +46,35 @@ function NovoPedido() {
         guardarRascunhoPedido('identificacaoPedido', form);
     }, [form]);
 
+    useEffect(() => {
+        const controller = new AbortController();
+        api.get('/listar-clientes', { lista: true, signal: controller.signal })
+            .then(lista => {
+                setClientes(lista.filter(cliente => cliente[12])
+                    .sort((a, b) => a[0].localeCompare(b[0], 'pt-BR')));
+                setEstadoClientes('pronto');
+            })
+            .catch(erro => {
+                if (erro.name !== 'AbortError') setEstadoClientes('erro');
+            });
+        return () => controller.abort();
+    }, []);
+
     const [erroTelefone, setErroTelefone] = useState('');
+    const clienteSelecionadoNaLista = clientes.some(cliente => cliente[13] === form.clienteId);
+
+    function selecionarCliente(e) {
+        const cliente = clientes.find(item => String(item[13]) === e.target.value);
+        setForm(prev => ({
+            ...prev,
+            clienteId: cliente?.[13] ?? null,
+            nomeCliente: cliente?.[0] || '',
+            contato: mascaraTelefone(String(cliente?.[3] || '')),
+            email: cliente?.[4] || '',
+            logoCliente: cliente?.[11] || null,
+        }));
+        setErroTelefone('');
+    }
 
     function handleChange(e) {
         const { name, value } = e.target;
@@ -54,7 +86,13 @@ function NovoPedido() {
             return;
         }
 
-        setForm(prev => ({ ...prev, [name]: value }));
+        setForm(prev => ({
+            ...prev,
+            ...((name === 'nomeCliente' || name === 'email') && prev.clienteId
+                ? { clienteId: null, logoCliente: null }
+                : {}),
+            [name]: value,
+        }));
     }
 
     async function handleSubmit(e) {
@@ -87,6 +125,7 @@ function NovoPedido() {
         }
 
         localStorage.setItem('dadosFicha', JSON.stringify({
+            clienteId:      form.clienteId,
             cliente:        form.nomeCliente.trim(),
             dataPedido:     form.dataPedido,
             contato:        form.contato,
@@ -144,6 +183,28 @@ function NovoPedido() {
                             <p className="section-help">Informe os dados do cliente para este pedido.</p>
 
                             <div className="form-grid">
+
+                                <div className="form-field full">
+                                    <label htmlFor="clienteCadastrado">Cliente cadastrado</label>
+                                    <select id="clienteCadastrado" value={form.clienteId ?? ""}
+                                        onChange={selecionarCliente}>
+                                        <option value="">Selecione um cliente ou preencha manualmente</option>
+                                        {form.clienteId && !clienteSelecionadoNaLista && (
+                                            <option value={form.clienteId}>{form.nomeCliente}</option>
+                                        )}
+                                        {clientes.map(cliente => (
+                                            <option key={cliente[13]} value={cliente[13]}>{cliente[0]}</option>
+                                        ))}
+                                    </select>
+                                    {estadoClientes === 'carregando' && <small>Carregando clientes…</small>}
+                                    {estadoClientes === 'erro' && <small>Não foi possível carregar os clientes. Você pode preencher os dados manualmente.</small>}
+                                    {estadoClientes === 'pronto' && !clientes.length && <small>Nenhum cliente ativo cadastrado.</small>}
+                                    {form.logoCliente && (
+                                        <img src={`/api/static/uploads/${encodeURIComponent(form.logoCliente)}`}
+                                            alt={`Logo de ${form.nomeCliente}`} width={64} height={48}
+                                            style={{ objectFit: 'contain' }} />
+                                    )}
+                                </div>
 
                                 <div className="form-field full">
                                     <label htmlFor="nomeCliente">Nome do Cliente</label>

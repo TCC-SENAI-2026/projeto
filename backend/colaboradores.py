@@ -1,5 +1,6 @@
 import io
 import secrets
+from datetime import date
 from hashlib import sha256
 
 from flask import Blueprint, request, jsonify, send_file
@@ -89,6 +90,7 @@ def ler_formulario():
         'email':                    vazio_para_none(request.form.get('email')),
         'endereco':                 vazio_para_none(request.form.get('endereco')),
         'nivel_acesso':             nivel_do_front(request.form.get('nivel_acesso')),
+        'data_nascimento':          vazio_para_none(request.form.get('data_nascimento')),
         'data_contrato':            vazio_para_none(request.form.get('data_contratacao')),
         'salario':                  converter_salario(request.form.get('salario')),
         'preferencia_notificacoes': validar_opcao(request.form.get('preferencia_notificacoes'), PREFERENCIAS_NOTIFICACAO, 'email'),
@@ -97,6 +99,14 @@ def ler_formulario():
 
 
 def validar_dados(dados):
+    nascimento = dados['data_nascimento']
+    if nascimento:
+        try:
+            data = date.fromisoformat(nascimento)
+            if data.isoformat() != nascimento or data < date(1000, 1, 1) or data > date.today():
+                raise ValueError
+        except ValueError:
+            return 'Informe uma data de nascimento válida.'
     """Campos obrigatórios e limites do schema novo. Devolve a mensagem de erro ou None."""
     if not dados['nome']:
         return 'Informe o nome do colaborador.'
@@ -152,8 +162,8 @@ def cadastrar_colaborador():
     SQL = """
         INSERT INTO colaboradores
             (re, nome, cpf, email, telefone, endereco, nivel_acesso,
-             ativo, data_contrato, salario, preferencia_notificacoes, foto_mime, foto_dados, conta_ativada)
-        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, 0);
+             ativo, data_nascimento, data_contrato, salario, preferencia_notificacoes, foto_mime, foto_dados, conta_ativada)
+        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, 0);
     """
     re_reservado = int(seguranca.RE_ADMIN_INICIAL)
     for _ in range(100):
@@ -162,7 +172,8 @@ def cadastrar_colaborador():
             with db_cursor(commit=True) as cursor:
                 cursor.execute(SQL, (re_gerado, dados['nome'], dados['cpf'], dados['email'],
                     dados['telefone'], dados['endereco'], dados['nivel_acesso'] or 'colaborador', dados['ativo'],
-                    dados['data_contrato'], dados['salario'], dados['preferencia_notificacoes'], foto_mime, foto_dados))
+                    dados['data_nascimento'], dados['data_contrato'], dados['salario'],
+                    dados['preferencia_notificacoes'], foto_mime, foto_dados))
                 token = criar_token_ativacao(cursor, cursor.lastrowid)
             break
         except mysql.connector.IntegrityError as erro_db:
@@ -276,7 +287,9 @@ def editar_colaborador(id_colaborador):
         SQL = """
             UPDATE colaboradores
             SET nome = %s, cpf = %s, telefone = %s, email = %s,
-                endereco = %s, nivel_acesso = COALESCE(%s, nivel_acesso), data_contrato = %s, salario = %s,
+                endereco = %s, nivel_acesso = COALESCE(%s, nivel_acesso),
+                data_nascimento = CASE WHEN %s THEN %s ELSE data_nascimento END,
+                data_contrato = %s, salario = %s,
                 preferencia_notificacoes = %s, ativo = %s
             WHERE id = %s;
         """
@@ -288,7 +301,8 @@ def editar_colaborador(id_colaborador):
                 if alterar_foto:
                     SQL = SQL.replace('ativo = %s', 'ativo = %s, foto_mime = %s, foto_dados = %s')
                 valores = (dados['nome'], dados['cpf'], dados['telefone'],
-                    dados['email'], dados['endereco'], dados['nivel_acesso'], dados['data_contrato'],
+                    dados['email'], dados['endereco'], dados['nivel_acesso'],
+                    'data_nascimento' in request.form, dados['data_nascimento'], dados['data_contrato'],
                     dados['salario'], dados['preferencia_notificacoes'], dados['ativo'],
                     *((foto_mime, foto_dados) if alterar_foto else ()), id_colaborador)
                 cursor.execute(SQL, valores)
@@ -301,7 +315,7 @@ def editar_colaborador(id_colaborador):
     # GET: devolve os dados para preencher o formulário de edição
     SQL = """
         SELECT nome AS nome_completo, re, cpf, telefone, email, endereco, nivel_acesso,
-               data_contrato AS data_contratacao, salario, preferencia_notificacoes, ativo,
+               data_nascimento, data_contrato AS data_contratacao, salario, preferencia_notificacoes, ativo,
                (foto_dados IS NOT NULL AND OCTET_LENGTH(foto_dados) > 0) AS tem_foto,
                (conta_ativada = 1) AS senha_definida
         FROM colaboradores WHERE id = %s;
@@ -316,8 +330,9 @@ def editar_colaborador(id_colaborador):
     colaborador['nivel_acesso'] = NIVEL_PARA_O_FRONT.get(colaborador['nivel_acesso'], colaborador['nivel_acesso'])
 
     # <input type="date"> espera AAAA-MM-DD
-    if colaborador['data_contratacao']:
-        colaborador['data_contratacao'] = colaborador['data_contratacao'].isoformat()
+    for campo in ('data_nascimento', 'data_contratacao'):
+        if colaborador[campo]:
+            colaborador[campo] = colaborador[campo].isoformat()
     colaborador['salario'] = formatar_salario(colaborador['salario'])
 
     return jsonify(colaborador)

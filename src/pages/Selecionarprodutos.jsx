@@ -41,7 +41,7 @@ function ModeloCard({ modelo, dados, arte, onChange, onArte, onRemoverArte, sele
                     <div className="modelo-selects">
                         <SelectOpcoes
                             label="Personalização"
-                            groups={PERSONALIZACOES}
+                            options={PERSONALIZACOES}
                             value={dados.personalizacao}
                             onChange={e => onChange('personalizacao', e.target.value)}
                         />
@@ -205,9 +205,11 @@ function SelecionarProdutos() {
                     }
                     : null);
                 setModelos(anteriores => Object.fromEntries(lista.map(p => [p.id, {
-                    personalizacao: '', tecido: '', cor: '', material_id: null, material_cor_id: null, local: '',
+                    tecido: '', cor: '', material_id: null, material_cor_id: null, local: '',
                     quantidades: {}, selecionado: false,
                     ...anteriores[p.id],
+                    personalizacao: PERSONALIZACOES.includes(anteriores[p.id]?.personalizacao)
+                        ? anteriores[p.id].personalizacao : '',
                 }])));
             })
             .catch(erro => { if (ativo) setErroProdutos(erro.message); })

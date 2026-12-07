@@ -201,12 +201,30 @@ class TestControlePecas(unittest.TestCase):
         for item_id, saldo in self.saldos().items():
             self.assertEqual(saldo, 5 if item_id in self.controlados else 10)
 
-    def novo_pedido(self, estoque_id=1, material_id=6, material_cor_id=101):
+    def novo_pedido(self, estoque_id=1, material_id=6, material_cor_id=101, **dados):
         return self.client.post('/pedidos', json={
             'nome_cliente': 'Cliente Teste', 'data_pedido': '2026-11-08',
             'produtos': [dict(item='Nome enviado pelo cliente', estoque_id=estoque_id,
                               grade={'M': 3}, detalhes=dict(material_id=material_id, material_cor_id=material_cor_id, local='Gola'))],
+            **dados,
         })
+
+    def test_pedido_vincula_cliente_selecionado_mesmo_com_nome_igual(self):
+        self.db.execute("INSERT INTO clientes (id,nome,ativo) VALUES (2,'Cliente Teste',1)")
+        self.db.commit()
+        resposta = self.novo_pedido(cliente_id=2)
+        self.assertEqual(resposta.status_code, 201, resposta.get_json())
+        pedido_id = resposta.get_json()['data']['id']
+        cliente_id = self.db.execute('SELECT cliente_id FROM pedidos WHERE id=?', (pedido_id,)).fetchone()[0]
+        self.assertEqual(cliente_id, 2)
+
+    def test_pedido_rejeita_cliente_selecionado_inativo_sem_baixar_estoque(self):
+        self.db.execute('UPDATE clientes SET ativo=0 WHERE id=1')
+        self.db.commit()
+        saldos = self.saldos()
+        resposta = self.novo_pedido(cliente_id=1)
+        self.assertEqual(resposta.status_code, 409, resposta.get_json())
+        self.assertEqual(self.saldos(), saldos)
 
     def test_confirmacao_baixa_imediatamente_e_status_nao_desconta_novamente(self):
         resposta = self.novo_pedido(1)
